@@ -1,4 +1,4 @@
-# Contributing to hookkit
+# Contributing to hooklib
 
 Thanks for your interest in contributing! This guide explains how to add a new webhook provider.
 
@@ -186,8 +186,8 @@ npm run build       # Verify build
 ## Development
 
 ```bash
-git clone https://github.com/your-org/hookkit
-cd hookkit
+git clone https://github.com/your-org/hooklib
+cd hooklib
 npm install
 npm test            # Run tests
 npm run typecheck   # Type check

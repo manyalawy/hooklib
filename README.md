@@ -1,4 +1,4 @@
-# hookkit
+# hooknest
 
 Unified webhook ingestion for TypeScript. Type-safe verification and parsing for 19+ SaaS providers with a consistent API.
 
@@ -10,14 +10,14 @@ Unified webhook ingestion for TypeScript. Type-safe verification and parsing for
 ## Installation
 
 ```bash
-npm install hookkit
+npm install hooknest
 ```
 
 ## Quick Start
 
 ```ts
-import { createWebhookHandler } from "hookkit";
-import { stripe } from "hookkit/providers/stripe";
+import { createWebhookHandler } from "hooknest";
+import { stripe } from "hooknest/providers/stripe";
 
 const handler = createWebhookHandler(stripe, {
   secret: process.env.STRIPE_WEBHOOK_SECRET!,
@@ -36,7 +36,7 @@ if (event.type === "checkout.session.completed") {
 Every SaaS sends webhooks differently:
 
 ```ts
-// Before hookkit — repetitive, error-prone, untyped
+// Before hooklib — repetitive, error-prone, untyped
 
 // Stripe: HMAC-SHA256 with timestamp
 const sig = req.headers["stripe-signature"];
@@ -58,13 +58,13 @@ const expected = crypto.createHmac("sha256", secret).update(body).digest("base64
 ## The Solution
 
 ```ts
-// After hookkit — one API for everything
+// After hooklib — one API for everything
 
-import { createWebhookHandler } from "hookkit";
-import { stripe } from "hookkit/providers/stripe";
-import { github } from "hookkit/providers/github";
-import { shopify } from "hookkit/providers/shopify";
-import { clerk } from "hookkit/providers/clerk";
+import { createWebhookHandler } from "hooknest";
+import { stripe } from "hooknest/providers/stripe";
+import { github } from "hooknest/providers/github";
+import { shopify } from "hooknest/providers/shopify";
+import { clerk } from "hooknest/providers/clerk";
 
 // Same API for every provider
 const stripeHandler = createWebhookHandler(stripe, { secret: STRIPE_SECRET });
@@ -82,8 +82,8 @@ const event = stripeHandler.verifyAndParse(headers, rawBody);
 
 ```ts
 import express from "express";
-import { expressAdapter } from "hookkit/adapters/express";
-import { stripe } from "hookkit/providers/stripe";
+import { expressAdapter } from "hooknest/adapters/express";
+import { stripe } from "hooknest/providers/stripe";
 
 const app = express();
 
@@ -110,8 +110,8 @@ app.post(
 
 ```ts
 // app/api/webhooks/stripe/route.ts
-import { nextjsAdapter } from "hookkit/adapters/nextjs";
-import { stripe } from "hookkit/providers/stripe";
+import { nextjsAdapter } from "hooknest/adapters/nextjs";
+import { stripe } from "hooknest/providers/stripe";
 
 export const POST = nextjsAdapter(stripe, {
   secret: process.env.STRIPE_WEBHOOK_SECRET!,
@@ -124,8 +124,8 @@ export const POST = nextjsAdapter(stripe, {
 ### Fastify
 
 ```ts
-import { fastifyAdapter } from "hookkit/adapters/fastify";
-import { github } from "hookkit/providers/github";
+import { fastifyAdapter } from "hooknest/adapters/fastify";
+import { github } from "hooknest/providers/github";
 
 fastify.post(
   "/webhooks/github",
@@ -144,8 +144,8 @@ fastify.post(
 
 ```ts
 import { Hono } from "hono";
-import { honoAdapter } from "hookkit/adapters/hono";
-import { shopify } from "hookkit/providers/shopify";
+import { honoAdapter } from "hooknest/adapters/hono";
+import { shopify } from "hooknest/providers/shopify";
 
 const app = new Hono();
 
@@ -166,8 +166,8 @@ app.post(
 
 ```ts
 import { Controller, Post, UseGuards, Req } from "@nestjs/common";
-import { createWebhookGuard, getWebhookEvent } from "hookkit/adapters/nestjs";
-import { stripe } from "hookkit/providers/stripe";
+import { createWebhookGuard, getWebhookEvent } from "hooknest/adapters/nestjs";
+import { stripe } from "hooknest/providers/stripe";
 
 const StripeGuard = createWebhookGuard({
   provider: stripe,
@@ -213,13 +213,13 @@ export class WebhooksController {
 
 ## Error Handling
 
-hookkit throws specific error types you can catch:
+hooklib throws specific error types you can catch:
 
 ```ts
 import {
   WebhookVerificationError,
   WebhookParseError,
-} from "hookkit";
+} from "hooknest";
 
 try {
   const event = handler.verifyAndParse(headers, rawBody);

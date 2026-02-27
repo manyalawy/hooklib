@@ -1,5 +1,5 @@
 {
-  "name": "hookkit",
+  "name": "hooknest",
   "version": "0.1.0",
   "description": "Unified webhook ingestion library — type-safe verification and parsing for 19+ SaaS providers",
   "author": "",
