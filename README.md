@@ -36,7 +36,7 @@ if (event.type === "checkout.session.completed") {
 Every SaaS sends webhooks differently:
 
 ```ts
-// Before hooklib — repetitive, error-prone, untyped
+// Before hooknest — repetitive, error-prone, untyped
 
 // Stripe: HMAC-SHA256 with timestamp
 const sig = req.headers["stripe-signature"];
@@ -58,7 +58,7 @@ const expected = crypto.createHmac("sha256", secret).update(body).digest("base64
 ## The Solution
 
 ```ts
-// After hooklib — one API for everything
+// After hooknest — one API for everything
 
 import { createWebhookHandler } from "hooknest";
 import { stripe } from "hooknest/providers/stripe";
@@ -211,9 +211,23 @@ export class WebhooksController {
 
 *PayPal requires API-based verification for full security. The library validates required headers are present.
 
+### Verification notes
+
+Some providers do not use cryptographic (HMAC) signatures. For these, hooknest validates that required headers are **present**, but cannot verify the payload was sent by the genuine provider without an additional API call:
+
+| Provider | Reason |
+|---|---|
+| PayPal | Uses OAuth-based webhooks; cryptographic verification requires a separate API call |
+| Twilio | Uses HMAC-SHA1 but requires the full request URL to compute — provide it via options if available |
+| SendGrid | Uses a signed public-key scheme; header-presence check only in this release |
+| Jira | Sends a shared `x-hub-signature` but many plans omit it; header-presence check only |
+| Postmark | No signature scheme; validates `x-postmark-token` header is present |
+
+For production use with these providers, consider adding your own secondary validation (e.g., re-fetching the resource from the provider's API).
+
 ## Error Handling
 
-hooklib throws specific error types you can catch:
+hooknest throws specific error types you can catch:
 
 ```ts
 import {

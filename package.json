@@ -2,8 +2,16 @@
   "name": "hooknest",
   "version": "0.1.0",
   "description": "Unified webhook ingestion library — type-safe verification and parsing for 19+ SaaS providers",
-  "author": "",
+  "author": "manyalawy",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/manyalawy/hooknest.git"
+  },
+  "homepage": "https://github.com/manyalawy/hooknest#readme",
+  "bugs": {
+    "url": "https://github.com/manyalawy/hooknest/issues"
+  },
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -42,6 +50,7 @@
   },
   "files": [
     "dist",
+    "!dist/**/*.map",
     "README.md",
     "LICENSE"
   ],
@@ -65,7 +74,19 @@
     "verification",
     "signature",
     "hmac",
-    "typescript"
+    "typescript",
+    "express",
+    "fastify",
+    "nextjs",
+    "hono",
+    "nestjs",
+    "zero-dependencies",
+    "type-safe",
+    "discord",
+    "twilio",
+    "resend",
+    "linear",
+    "paddle"
   ],
   "devDependencies": {
     "@types/node": "^25.3.2",

@@ -1,0 +1,9 @@
+# Source maps are excluded via the "files" negation pattern in package.json
+# ("!dist/**/*.map"), so sourcemap: true in tsup still works locally.
+
+# These are outside the "files" allowlist anyway, but listed explicitly for clarity
+src/
+tests/
+
+# Packed tarballs
+*.tgz
