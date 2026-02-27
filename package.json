@@ -1,16 +1,16 @@
 {
-  "name": "hooknest",
+  "name": "stay-hooked",
   "version": "0.1.0",
   "description": "Unified webhook ingestion library — type-safe verification and parsing for 19+ SaaS providers",
   "author": "manyalawy",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/manyalawy/hooknest.git"
+    "url": "https://github.com/manyalawy/stay-hooked.git"
   },
-  "homepage": "https://github.com/manyalawy/hooknest#readme",
+  "homepage": "https://github.com/manyalawy/stay-hooked#readme",
   "bugs": {
-    "url": "https://github.com/manyalawy/hooknest/issues"
+    "url": "https://github.com/manyalawy/stay-hooked/issues"
   },
   "type": "module",
   "main": "./dist/index.cjs",

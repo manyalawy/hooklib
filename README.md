@@ -1,4 +1,4 @@
-# hooknest
+# stay-hooked
 
 Unified webhook ingestion for TypeScript. Type-safe verification and parsing for 19+ SaaS providers with a consistent API.
 
@@ -10,14 +10,14 @@ Unified webhook ingestion for TypeScript. Type-safe verification and parsing for
 ## Installation
 
 ```bash
-npm install hooknest
+npm install stay-hooked
 ```
 
 ## Quick Start
 
 ```ts
-import { createWebhookHandler } from "hooknest";
-import { stripe } from "hooknest/providers/stripe";
+import { createWebhookHandler } from "stay-hooked";
+import { stripe } from "stay-hooked/providers/stripe";
 
 const handler = createWebhookHandler(stripe, {
   secret: process.env.STRIPE_WEBHOOK_SECRET!,
@@ -36,7 +36,7 @@ if (event.type === "checkout.session.completed") {
 Every SaaS sends webhooks differently:
 
 ```ts
-// Before hooknest — repetitive, error-prone, untyped
+// Before stay-hooked — repetitive, error-prone, untyped
 
 // Stripe: HMAC-SHA256 with timestamp
 const sig = req.headers["stripe-signature"];
@@ -58,13 +58,13 @@ const expected = crypto.createHmac("sha256", secret).update(body).digest("base64
 ## The Solution
 
 ```ts
-// After hooknest — one API for everything
+// After stay-hooked — one API for everything
 
-import { createWebhookHandler } from "hooknest";
-import { stripe } from "hooknest/providers/stripe";
-import { github } from "hooknest/providers/github";
-import { shopify } from "hooknest/providers/shopify";
-import { clerk } from "hooknest/providers/clerk";
+import { createWebhookHandler } from "stay-hooked";
+import { stripe } from "stay-hooked/providers/stripe";
+import { github } from "stay-hooked/providers/github";
+import { shopify } from "stay-hooked/providers/shopify";
+import { clerk } from "stay-hooked/providers/clerk";
 
 // Same API for every provider
 const stripeHandler = createWebhookHandler(stripe, { secret: STRIPE_SECRET });
@@ -82,8 +82,8 @@ const event = stripeHandler.verifyAndParse(headers, rawBody);
 
 ```ts
 import express from "express";
-import { expressAdapter } from "hooknest/adapters/express";
-import { stripe } from "hooknest/providers/stripe";
+import { expressAdapter } from "stay-hooked/adapters/express";
+import { stripe } from "stay-hooked/providers/stripe";
 
 const app = express();
 
@@ -110,8 +110,8 @@ app.post(
 
 ```ts
 // app/api/webhooks/stripe/route.ts
-import { nextjsAdapter } from "hooknest/adapters/nextjs";
-import { stripe } from "hooknest/providers/stripe";
+import { nextjsAdapter } from "stay-hooked/adapters/nextjs";
+import { stripe } from "stay-hooked/providers/stripe";
 
 export const POST = nextjsAdapter(stripe, {
   secret: process.env.STRIPE_WEBHOOK_SECRET!,
@@ -124,8 +124,8 @@ export const POST = nextjsAdapter(stripe, {
 ### Fastify
 
 ```ts
-import { fastifyAdapter } from "hooknest/adapters/fastify";
-import { github } from "hooknest/providers/github";
+import { fastifyAdapter } from "stay-hooked/adapters/fastify";
+import { github } from "stay-hooked/providers/github";
 
 fastify.post(
   "/webhooks/github",
@@ -144,8 +144,8 @@ fastify.post(
 
 ```ts
 import { Hono } from "hono";
-import { honoAdapter } from "hooknest/adapters/hono";
-import { shopify } from "hooknest/providers/shopify";
+import { honoAdapter } from "stay-hooked/adapters/hono";
+import { shopify } from "stay-hooked/providers/shopify";
 
 const app = new Hono();
 
@@ -166,8 +166,8 @@ app.post(
 
 ```ts
 import { Controller, Post, UseGuards, Req } from "@nestjs/common";
-import { createWebhookGuard, getWebhookEvent } from "hooknest/adapters/nestjs";
-import { stripe } from "hooknest/providers/stripe";
+import { createWebhookGuard, getWebhookEvent } from "stay-hooked/adapters/nestjs";
+import { stripe } from "stay-hooked/providers/stripe";
 
 const StripeGuard = createWebhookGuard({
   provider: stripe,
@@ -213,7 +213,7 @@ export class WebhooksController {
 
 ### Verification notes
 
-Some providers do not use cryptographic (HMAC) signatures. For these, hooknest validates that required headers are **present**, but cannot verify the payload was sent by the genuine provider without an additional API call:
+Some providers do not use cryptographic (HMAC) signatures. For these, stay-hooked validates that required headers are **present**, but cannot verify the payload was sent by the genuine provider without an additional API call:
 
 | Provider | Reason |
 |---|---|
@@ -227,13 +227,13 @@ For production use with these providers, consider adding your own secondary vali
 
 ## Error Handling
 
-hooknest throws specific error types you can catch:
+stay-hooked throws specific error types you can catch:
 
 ```ts
 import {
   WebhookVerificationError,
   WebhookParseError,
-} from "hooknest";
+} from "stay-hooked";
 
 try {
   const event = handler.verifyAndParse(headers, rawBody);

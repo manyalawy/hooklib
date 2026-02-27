@@ -1,4 +1,4 @@
-# Contributing to hooknest
+# Contributing to stay-hooked
 
 Thanks for your interest in contributing! This guide explains how to add a new webhook provider.
 
@@ -186,8 +186,8 @@ npm run build       # Verify build
 ## Development
 
 ```bash
-git clone https://github.com/manyalawy/hooknest
-cd hooknest
+git clone https://github.com/manyalawy/stay-hooked
+cd stay-hooked
 npm install
 npm test            # Run tests
 npm run typecheck   # Type check
