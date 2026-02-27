@@ -1,0 +1,284 @@
+# hookkit
+
+Unified webhook ingestion for TypeScript. Type-safe verification and parsing for 19+ SaaS providers with a consistent API.
+
+- **Zero dependencies** — uses only Node.js built-in `crypto`
+- **Tree-shakable** — import only the providers you need
+- **Type-safe** — fully typed event payloads per provider
+- **Framework-agnostic** — works with Express, Fastify, Next.js, Hono, NestJS, or plain Node.js
+
+## Installation
+
+```bash
+npm install hookkit
+```
+
+## Quick Start
+
+```ts
+import { createWebhookHandler } from "hookkit";
+import { stripe } from "hookkit/providers/stripe";
+
+const handler = createWebhookHandler(stripe, {
+  secret: process.env.STRIPE_WEBHOOK_SECRET!,
+});
+
+// In your HTTP handler:
+const event = handler.verifyAndParse(headers, rawBody);
+
+if (event.type === "checkout.session.completed") {
+  console.log(event.data.customer_email); // fully typed
+}
+```
+
+## The Problem
+
+Every SaaS sends webhooks differently:
+
+```ts
+// Before hookkit — repetitive, error-prone, untyped
+
+// Stripe: HMAC-SHA256 with timestamp
+const sig = req.headers["stripe-signature"];
+const parts = sig.split(",");
+const timestamp = parts.find(p => p.startsWith("t="))...
+const hmac = crypto.createHmac("sha256", secret).update(`${ts}.${body}`)...
+
+// GitHub: HMAC-SHA256 with sha256= prefix
+const sig = req.headers["x-hub-signature-256"];
+const expected = "sha256=" + crypto.createHmac("sha256", secret).update(body)...
+
+// Shopify: HMAC-SHA256 base64-encoded
+const sig = req.headers["x-shopify-hmac-sha256"];
+const expected = crypto.createHmac("sha256", secret).update(body).digest("base64")...
+
+// Clerk: Svix-based with whsec_ prefix, base64 secret, multiple signature versions...
+```
+
+## The Solution
+
+```ts
+// After hookkit — one API for everything
+
+import { createWebhookHandler } from "hookkit";
+import { stripe } from "hookkit/providers/stripe";
+import { github } from "hookkit/providers/github";
+import { shopify } from "hookkit/providers/shopify";
+import { clerk } from "hookkit/providers/clerk";
+
+// Same API for every provider
+const stripeHandler = createWebhookHandler(stripe, { secret: STRIPE_SECRET });
+const githubHandler = createWebhookHandler(github, { secret: GITHUB_SECRET });
+const shopifyHandler = createWebhookHandler(shopify, { secret: SHOPIFY_SECRET });
+const clerkHandler = createWebhookHandler(clerk, { secret: CLERK_SECRET });
+
+// Each returns a typed WebhookEvent
+const event = stripeHandler.verifyAndParse(headers, rawBody);
+```
+
+## Framework Adapters
+
+### Express
+
+```ts
+import express from "express";
+import { expressAdapter } from "hookkit/adapters/express";
+import { stripe } from "hookkit/providers/stripe";
+
+const app = express();
+
+app.post(
+  "/webhooks/stripe",
+  express.raw({ type: "application/json" }),
+  expressAdapter(stripe, {
+    secret: process.env.STRIPE_WEBHOOK_SECRET!,
+    onEvent: async (event) => {
+      switch (event.type) {
+        case "checkout.session.completed":
+          await handleCheckout(event.data);
+          break;
+        case "invoice.payment_failed":
+          await handleFailedPayment(event.data);
+          break;
+      }
+    },
+  })
+);
+```
+
+### Next.js App Router
+
+```ts
+// app/api/webhooks/stripe/route.ts
+import { nextjsAdapter } from "hookkit/adapters/nextjs";
+import { stripe } from "hookkit/providers/stripe";
+
+export const POST = nextjsAdapter(stripe, {
+  secret: process.env.STRIPE_WEBHOOK_SECRET!,
+  onEvent: async (event) => {
+    console.log(event.type, event.data);
+  },
+});
+```
+
+### Fastify
+
+```ts
+import { fastifyAdapter } from "hookkit/adapters/fastify";
+import { github } from "hookkit/providers/github";
+
+fastify.post(
+  "/webhooks/github",
+  fastifyAdapter(github, {
+    secret: process.env.GITHUB_WEBHOOK_SECRET!,
+    onEvent: async (event) => {
+      if (event.type === "push") {
+        console.log(event.data.commits);
+      }
+    },
+  })
+);
+```
+
+### Hono
+
+```ts
+import { Hono } from "hono";
+import { honoAdapter } from "hookkit/adapters/hono";
+import { shopify } from "hookkit/providers/shopify";
+
+const app = new Hono();
+
+app.post(
+  "/webhooks/shopify",
+  honoAdapter(shopify, {
+    secret: process.env.SHOPIFY_WEBHOOK_SECRET!,
+    onEvent: async (event) => {
+      if (event.type === "orders/create") {
+        console.log(event.data.total_price);
+      }
+    },
+  })
+);
+```
+
+### NestJS
+
+```ts
+import { Controller, Post, UseGuards, Req } from "@nestjs/common";
+import { createWebhookGuard, getWebhookEvent } from "hookkit/adapters/nestjs";
+import { stripe } from "hookkit/providers/stripe";
+
+const StripeGuard = createWebhookGuard({
+  provider: stripe,
+  secret: process.env.STRIPE_WEBHOOK_SECRET!,
+});
+
+@Controller("webhooks")
+export class WebhooksController {
+  @Post("stripe")
+  @UseGuards(StripeGuard)
+  handleStripe(@Req() req: Request) {
+    const event = getWebhookEvent(req);
+    console.log(event.type, event.data);
+  }
+}
+```
+
+## Supported Providers
+
+| Category | Provider | Verification Method |
+|---|---|---|
+| **Payments** | Stripe | HMAC-SHA256 + timestamp |
+| | Shopify | HMAC-SHA256 (base64) |
+| | PayPal | Header validation* |
+| | Square | HMAC-SHA256 (base64) |
+| | Paddle | HMAC-SHA256 + timestamp |
+| | LemonSqueezy | HMAC-SHA256 (hex) |
+| **DevOps** | GitHub | HMAC-SHA256 (`sha256=` prefix) |
+| | GitLab | Token comparison |
+| | Bitbucket | HMAC-SHA256 (`sha256=` prefix) |
+| | Linear | HMAC-SHA256 (hex) |
+| | Jira | Header validation |
+| **Communication** | Slack | HMAC-SHA256 (versioned) |
+| | Discord | Ed25519 |
+| | Twilio | HMAC-SHA1 (base64) |
+| | SendGrid | Header validation |
+| | Postmark | Header validation |
+| | Resend | Svix (HMAC-SHA256) |
+| **Auth** | Clerk | Svix (HMAC-SHA256) |
+| **Infrastructure** | Svix | HMAC-SHA256 (base64) |
+
+*PayPal requires API-based verification for full security. The library validates required headers are present.
+
+## Error Handling
+
+hookkit throws specific error types you can catch:
+
+```ts
+import {
+  WebhookVerificationError,
+  WebhookParseError,
+} from "hookkit";
+
+try {
+  const event = handler.verifyAndParse(headers, rawBody);
+} catch (error) {
+  if (error instanceof WebhookVerificationError) {
+    // Signature verification failed
+    console.error(error.provider); // "stripe"
+    console.error(error.code);     // "SIGNATURE_MISMATCH"
+  }
+  if (error instanceof WebhookParseError) {
+    // Payload parsing failed
+    console.error(error.provider);
+    console.error(error.code);     // "PARSE_FAILED"
+  }
+}
+```
+
+## API Reference
+
+### `createWebhookHandler(provider, options)`
+
+Creates a configured webhook handler.
+
+```ts
+const handler = createWebhookHandler(provider, { secret: "..." });
+const event = handler.verifyAndParse(headers, rawBody);
+```
+
+### `WebhookEvent`
+
+The return type of `verifyAndParse()`:
+
+```ts
+interface WebhookEvent<TEventMap> {
+  type: string;       // Event type (e.g., "checkout.session.completed")
+  data: unknown;      // Typed event payload
+  raw: unknown;       // Raw parsed JSON
+  timestamp?: Date;   // Event timestamp (if provided)
+  id?: string;        // Event ID (if provided)
+}
+```
+
+### `WebhookProvider`
+
+Interface implemented by every provider:
+
+```ts
+interface WebhookProvider<TEventMap> {
+  name: string;
+  verify(secret: string, headers: Record<string, string>, rawBody: string): void;
+  parse(headers: Record<string, string>, rawBody: string): WebhookEvent<TEventMap>;
+}
+```
+
+## Requirements
+
+- Node.js >= 18
+- TypeScript >= 5.0 (for type safety)
+
+## License
+
+MIT
